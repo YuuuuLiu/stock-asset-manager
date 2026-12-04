@@ -148,6 +148,22 @@ button:disabled {
   max-width:100%;
 }
 
+.profit-card-grid {
+  grid-template-columns:repeat(5,minmax(0,1fr));
+}
+
+.profit-positive {
+  color:#16834a !important;
+}
+
+.profit-negative {
+  color:#c33c3c !important;
+}
+
+.profit-zero {
+  color:var(--muted) !important;
+}
+
 label {
   display:block;
   margin-bottom:7px;
@@ -596,7 +612,8 @@ dialog::backdrop {
   .filters,
   .daily-filters,
   .form-grid,
-  .card-grid {
+  .card-grid,
+  .profit-card-grid {
     grid-template-columns:minmax(0,1fr);
   }
 
@@ -637,6 +654,7 @@ dialog::backdrop {
   <div class="nav">
     <button onclick="showPage('dashboard')">Dashboard</button>
     <button onclick="showPage('daily')">每日資產</button>
+    <button onclick="showPage('profit')">損益</button>
     <button onclick="showPage('persons')">人員管理</button>
   </div>
 
@@ -786,7 +804,102 @@ dialog::backdrop {
     </div>
   </section>
 
-  <section id="persons" class="page">
+  
+  <section id="profit" class="page">
+    <div class="page-panel">
+      <div class="toolbar">
+        <div>
+          <h2>損益</h2>
+          <div class="toolbar-sub">已實現損益來自每日資產；股票股利在本頁獨立新增</div>
+        </div>
+        <button onclick="openDividendDialog()">＋ 新增股票股利</button>
+      </div>
+
+      <div class="filters daily-filters">
+        <div>
+          <label>人員</label>
+          <select id="profitPersonFilter" onchange="renderProfit()"></select>
+        </div>
+        <div>
+          <label>年份</label>
+          <select id="profitYear" onchange="renderProfit()"></select>
+        </div>
+        <div>
+          <label>月份</label>
+          <select id="profitMonth" onchange="renderProfit()"></select>
+        </div>
+      </div>
+
+      <div class="card-grid profit-card-grid">
+        <div class="kpi-card">
+          <div class="label">台股已實現損益</div>
+          <div class="value" id="profitTWRealizedTotal">NT$ 0</div>
+          <div class="sub">來源：每日資產</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="label">台股股票股利</div>
+          <div class="value" id="profitTWDividendTotal">NT$ 0</div>
+          <div class="sub">來源：損益頁新增</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="label">美股已實現損益</div>
+          <div class="value" id="profitUSRealizedTotal">NT$ 0</div>
+          <div class="sub">來源：每日資產</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="label">美股股票股利</div>
+          <div class="value" id="profitUSDividendTotal">NT$ 0</div>
+          <div class="sub">來源：損益頁新增</div>
+        </div>
+
+        <div class="kpi-card total">
+          <div class="label">損益 + 股票股利 合計</div>
+          <div class="value" id="profitGrandTotal">NT$ 0</div>
+          <div class="sub" id="profitCountText">共 0 筆</div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:18px;">
+        <table style="min-width:1180px;">
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>人員</th>
+              <th>台股已實現損益</th>
+              <th>台股股票股利</th>
+              <th>台股小計</th>
+              <th>美股已實現損益</th>
+              <th>美股股票股利</th>
+              <th>美股小計</th>
+              <th>總合計</th>
+            </tr>
+          </thead>
+          <tbody id="profitBody"></tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap" style="margin-top:18px;">
+        <table style="min-width:820px;">
+          <thead>
+            <tr>
+              <th>股利日期</th>
+              <th>人員</th>
+              <th>市場</th>
+              <th>股票股利（TWD）</th>
+              <th>備註</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="dividendBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+<section id="persons" class="page">
     <div class="page-panel">
       <div class="toolbar">
         <div>
@@ -813,6 +926,56 @@ dialog::backdrop {
     </div>
   </section>
 </div>
+
+
+<dialog id="dividendDialog">
+  <div class="dialog-shell" style="max-width:620px;">
+    <div class="dialog-head">
+      <div>
+        <h3 id="dividendDialogTitle">新增股票股利</h3>
+        <div class="toolbar-sub">股票股利僅在損益統計頁管理，不寫入每日資產</div>
+      </div>
+      <button type="button" class="secondary" onclick="$('dividendDialog').close()">關閉</button>
+    </div>
+
+    <input type="hidden" id="dividendID">
+
+    <div class="form-grid">
+      <div class="field-card">
+        <label>日期</label>
+        <input id="dividendDate" type="date">
+      </div>
+
+      <div class="field-card">
+        <label>人員</label>
+        <select id="dividendPersonID"></select>
+      </div>
+
+      <div class="field-card">
+        <label>市場</label>
+        <select id="dividendMarket">
+          <option value="台股">台股</option>
+          <option value="美股">美股</option>
+        </select>
+      </div>
+
+      <div class="field-card">
+        <label>股票股利（TWD）</label>
+        <input id="dividendAmount" type="number" step="1" placeholder="0">
+      </div>
+
+      <div class="field-card full">
+        <label>備註</label>
+        <textarea id="dividendNote" placeholder="例如：0056 現金股利"></textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="secondary" onclick="$('dividendDialog').close()">取消</button>
+      <button type="button" id="dividendSaveBtn" onclick="saveDividend()">儲存</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog id="dailyDialog">
   <div class="dialog-shell">
@@ -1036,7 +1199,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzyooHTwpskMzdLOd6QQUA7
 
 const state = {
   persons: [],
-  daily: []
+  daily: [],
+  dividends: []
 };
 
 let assetChart = null;
@@ -1305,6 +1469,7 @@ async function loadAll() {
     if (!res.success) throw new Error(res.message || '讀取失敗');
     state.persons = res.persons || [];
     state.daily = res.daily || [];
+    state.dividends = res.dividends || [];
     refreshAllFilters();
     renderAll();
   } catch (err) {
@@ -1318,6 +1483,7 @@ function showPage(pageID) {
   $(pageID).classList.add('active');
   if (pageID === 'dashboard') renderDashboard();
   if (pageID === 'daily') renderDaily();
+  if (pageID === 'profit') renderProfit();
   if (pageID === 'persons') renderPersons();
 }
 
@@ -1349,6 +1515,7 @@ function getAllowedTabs(personID) {
 function refreshAllFilters() {
   refreshDashboardFilters();
   refreshDailyFilters();
+  refreshProfitFilters();
 }
 
 function getAllYears() {
@@ -1522,18 +1689,29 @@ function renderDashboard() {
   $('dUSOpen').textContent = fmtTWD(row.USOpenValue);
   $('dUSClose').textContent = fmtTWD(row.USCloseValue);
   $('dUSRate').textContent = `水位 ${Number(row.USPositionRate || 0).toFixed(2)}%`;
-  const dashboardSharedBank =
+  const dashboardTWBank =
     row.BankBalance ??
     row.TWBankBalance ??
-    row.USBankBalance ??
     0;
 
+  const dashboardUSBank =
+    row.USBankBalance ??
+    row.TWBankAfterTrade ??
+    dashboardTWBank;
+
   $('dBank').textContent =
-    fmtTWD(dashboardSharedBank);
+    fmtTWD(dashboardTWBank);
 
   $('dUSBank').textContent =
-    fmtTWD(dashboardSharedBank);
-  $('dTrade').textContent = fmtTWD(row.TodayTradeAmount);
+    fmtTWD(dashboardUSBank);
+
+  // 舊 TodayTradeAmount 已移除；維持原本定義：台股買入 - 台股賣出。
+  const todayTradeAmount =
+    Number(row.TWBuyAmount || 0) -
+    Number(row.TWSellAmount || 0);
+
+  $('dTrade').textContent =
+    fmtTWD(todayTradeAmount);
 
   const twRealizedProfit =
     Number(row.TWProfitAmount || 0);
@@ -1550,17 +1728,15 @@ function renderDashboard() {
 
   $('dRealizedProfitDetail').textContent =
     `台股 ${fmtTWD(twRealizedProfit)} / 美股 ${fmtTWD(usRealizedProfit)}`;
-  $('dBankAfter').textContent = fmtTWD(row.BankAfterTrade);
+  $('dBankAfter').textContent = fmtTWD(row.TWBankAfterTrade ?? row.BankAfterTrade ?? 0);
   const scope = getPersonScope(personID);
 
   const twPreType =
     row.TWPreAdjustmentType ||
-    row.PreAdjustmentType ||
     '—';
 
   const twPreAmount =
     row.TWPreAdjustmentAmount ??
-    row.PreAdjustmentAmount ??
     0;
 
   const usPreType =
@@ -1662,6 +1838,474 @@ function refreshDailyFilters() {
   }
 }
 
+
+function refreshProfitFilters() {
+  const years = getAllYears();
+  const oldPerson = $('profitPersonFilter') ? $('profitPersonFilter').value : '';
+  const oldYear = $('profitYear') ? $('profitYear').value : '';
+  const oldMonth = $('profitMonth') ? $('profitMonth').value : '';
+
+  $('profitPersonFilter').innerHTML =
+    '<option value="">全部人員</option>' +
+    state.persons
+      .map(p => `<option value="${esc(p.ID)}">${esc(p.Name)}</option>`)
+      .join('');
+
+  if (
+    oldPerson &&
+    [...$('profitPersonFilter').options].some(o => o.value === oldPerson)
+  ) {
+    $('profitPersonFilter').value = oldPerson;
+  }
+
+  $('profitYear').innerHTML =
+    '<option value="">全部年份</option>' +
+    years.map(y => `<option value="${y}">${y}</option>`).join('');
+
+  if (
+    oldYear &&
+    [...$('profitYear').options].some(o => o.value === oldYear)
+  ) {
+    $('profitYear').value = oldYear;
+  }
+
+  $('profitMonth').innerHTML =
+    '<option value="">全部月份</option>' +
+    Array.from({length:12}, (_,i) => {
+      const m = String(i + 1).padStart(2,'0');
+      return `<option value="${m}">${i + 1} 月</option>`;
+    }).join('');
+
+  if (
+    oldMonth &&
+    [...$('profitMonth').options].some(o => o.value === oldMonth)
+  ) {
+    $('profitMonth').value = oldMonth;
+  }
+}
+
+function profitClass(value) {
+  const n = Number(value || 0);
+  if (n > 0) return 'profit-positive';
+  if (n < 0) return 'profit-negative';
+  return 'profit-zero';
+}
+
+function getProfitFilteredDailyRows() {
+  const personID = $('profitPersonFilter').value;
+  const year = $('profitYear').value;
+  const month = $('profitMonth').value;
+
+  return state.daily.filter(r => {
+    const date = String(r.Date || '');
+
+    if (
+      personID &&
+      String(r.PersonID || '') !== String(personID)
+    ) return false;
+
+    if (
+      year &&
+      !date.startsWith(year)
+    ) return false;
+
+    if (
+      month &&
+      date.slice(5,7) !== month
+    ) return false;
+
+    return true;
+  });
+}
+
+function getProfitFilteredDividendRows() {
+  const personID = $('profitPersonFilter').value;
+  const year = $('profitYear').value;
+  const month = $('profitMonth').value;
+
+  return state.dividends.filter(r => {
+    const date = String(r.Date || '');
+
+    if (
+      personID &&
+      String(r.PersonID || '') !== String(personID)
+    ) return false;
+
+    if (
+      year &&
+      !date.startsWith(year)
+    ) return false;
+
+    if (
+      month &&
+      date.slice(5,7) !== month
+    ) return false;
+
+    return true;
+  });
+}
+
+function renderProfit() {
+  const dailyRows =
+    getProfitFilteredDailyRows();
+
+  const dividendRows =
+    getProfitFilteredDividendRows();
+
+  const twRealizedTotal =
+    dailyRows.reduce(
+      (sum, r) =>
+        sum + Number(r.TWProfitAmount || 0),
+      0
+    );
+
+  const usRealizedTotal =
+    dailyRows.reduce(
+      (sum, r) =>
+        sum + Number(r.USProfitAmount || 0),
+      0
+    );
+
+  const twDividendTotal =
+    dividendRows
+      .filter(r => r.Market === '台股')
+      .reduce(
+        (sum, r) =>
+          sum + Number(r.Amount || 0),
+        0
+      );
+
+  const usDividendTotal =
+    dividendRows
+      .filter(r => r.Market === '美股')
+      .reduce(
+        (sum, r) =>
+          sum + Number(r.Amount || 0),
+        0
+      );
+
+  const grandTotal =
+    twRealizedTotal +
+    usRealizedTotal +
+    twDividendTotal +
+    usDividendTotal;
+
+  $('profitTWRealizedTotal').textContent =
+    fmtTWD(twRealizedTotal);
+
+  $('profitTWDividendTotal').textContent =
+    fmtTWD(twDividendTotal);
+
+  $('profitUSRealizedTotal').textContent =
+    fmtTWD(usRealizedTotal);
+
+  $('profitUSDividendTotal').textContent =
+    fmtTWD(usDividendTotal);
+
+  $('profitGrandTotal').textContent =
+    fmtTWD(grandTotal);
+
+  $('profitCountText').textContent =
+    `每日資產 ${dailyRows.length} 筆 / 股利 ${dividendRows.length} 筆`;
+
+  $('profitTWRealizedTotal').className =
+    `value ${profitClass(twRealizedTotal)}`;
+
+  $('profitTWDividendTotal').className =
+    `value ${profitClass(twDividendTotal)}`;
+
+  $('profitUSRealizedTotal').className =
+    `value ${profitClass(usRealizedTotal)}`;
+
+  $('profitUSDividendTotal').className =
+    `value ${profitClass(usDividendTotal)}`;
+
+  $('profitGrandTotal').className =
+    'value';
+
+  const summaryMap =
+    new Map();
+
+  dailyRows.forEach(r => {
+    const key =
+      `${r.Date}__${r.PersonID}`;
+
+    if (!summaryMap.has(key)) {
+      summaryMap.set(key, {
+        Date: r.Date,
+        PersonID: r.PersonID,
+        PersonName: r.PersonName,
+        TWRealized: 0,
+        TWDividend: 0,
+        USRealized: 0,
+        USDividend: 0
+      });
+    }
+
+    const item =
+      summaryMap.get(key);
+
+    item.TWRealized +=
+      Number(r.TWProfitAmount || 0);
+
+    item.USRealized +=
+      Number(r.USProfitAmount || 0);
+  });
+
+  dividendRows.forEach(r => {
+    const key =
+      `${r.Date}__${r.PersonID}`;
+
+    if (!summaryMap.has(key)) {
+      summaryMap.set(key, {
+        Date: r.Date,
+        PersonID: r.PersonID,
+        PersonName: r.PersonName,
+        TWRealized: 0,
+        TWDividend: 0,
+        USRealized: 0,
+        USDividend: 0
+      });
+    }
+
+    const item =
+      summaryMap.get(key);
+
+    if (r.Market === '台股') {
+      item.TWDividend +=
+        Number(r.Amount || 0);
+    }
+
+    if (r.Market === '美股') {
+      item.USDividend +=
+        Number(r.Amount || 0);
+    }
+  });
+
+  const summaryRows =
+    [...summaryMap.values()]
+      .sort(
+        (a,b) =>
+          String(b.Date).localeCompare(String(a.Date)) ||
+          String(a.PersonName).localeCompare(String(b.PersonName))
+      );
+
+  if (!summaryRows.length) {
+    $('profitBody').innerHTML =
+      '<tr><td colspan="9" class="empty">尚無損益資料</td></tr>';
+  } else {
+    $('profitBody').innerHTML =
+      summaryRows.map(r => {
+        const twSubtotal =
+          r.TWRealized +
+          r.TWDividend;
+
+        const usSubtotal =
+          r.USRealized +
+          r.USDividend;
+
+        const total =
+          twSubtotal +
+          usSubtotal;
+
+        return `
+          <tr>
+            <td>${esc(r.Date)}</td>
+            <td><b>${esc(r.PersonName)}</b></td>
+            <td class="${profitClass(r.TWRealized)}">${fmtTWD(r.TWRealized)}</td>
+            <td class="${profitClass(r.TWDividend)}">${fmtTWD(r.TWDividend)}</td>
+            <td class="${profitClass(twSubtotal)}"><b>${fmtTWD(twSubtotal)}</b></td>
+            <td class="${profitClass(r.USRealized)}">${fmtTWD(r.USRealized)}</td>
+            <td class="${profitClass(r.USDividend)}">${fmtTWD(r.USDividend)}</td>
+            <td class="${profitClass(usSubtotal)}"><b>${fmtTWD(usSubtotal)}</b></td>
+            <td class="${profitClass(total)}"><b>${fmtTWD(total)}</b></td>
+          </tr>
+        `;
+      }).join('');
+  }
+
+  renderDividendRows(dividendRows);
+}
+
+function renderDividendRows(rows) {
+  const sorted =
+    [...rows].sort(
+      (a,b) =>
+        String(b.Date).localeCompare(String(a.Date)) ||
+        String(a.PersonName).localeCompare(String(b.PersonName))
+    );
+
+  if (!sorted.length) {
+    $('dividendBody').innerHTML =
+      '<tr><td colspan="6" class="empty">尚無股票股利資料</td></tr>';
+    return;
+  }
+
+  $('dividendBody').innerHTML =
+    sorted.map(r => `
+      <tr>
+        <td>${esc(r.Date)}</td>
+        <td><b>${esc(r.PersonName)}</b></td>
+        <td>${esc(r.Market)}</td>
+        <td>${fmtTWD(r.Amount)}</td>
+        <td>${esc(r.Note || '')}</td>
+        <td>
+          <button onclick="editDividend('${esc(r.ID)}')">編輯</button>
+          <button class="danger" onclick="deleteDividend('${esc(r.ID)}')">刪除</button>
+        </td>
+      </tr>
+    `).join('');
+}
+
+function fillDividendPersonSelect(preferred='') {
+  $('dividendPersonID').innerHTML =
+    activePersons()
+      .map(
+        p =>
+          `<option value="${esc(p.ID)}">${esc(p.Name)}</option>`
+      )
+      .join('');
+
+  if (
+    preferred &&
+    [...$('dividendPersonID').options]
+      .some(o => o.value === String(preferred))
+  ) {
+    $('dividendPersonID').value =
+      String(preferred);
+  }
+}
+
+function openDividendDialog() {
+  if (!activePersons().length) {
+    return alert('請先新增人員');
+  }
+
+  $('dividendDialogTitle').textContent =
+    '新增股票股利';
+
+  $('dividendID').value = '';
+  $('dividendDate').value = todayString();
+  fillDividendPersonSelect();
+  $('dividendMarket').value = '台股';
+  $('dividendAmount').value = 0;
+  $('dividendNote').value = '';
+
+  $('dividendDialog').showModal();
+}
+
+function editDividend(id) {
+  const row =
+    state.dividends.find(
+      r => String(r.ID) === String(id)
+    );
+
+  if (!row) return;
+
+  $('dividendDialogTitle').textContent =
+    '修改股票股利';
+
+  $('dividendID').value = row.ID;
+  $('dividendDate').value = row.Date || '';
+  fillDividendPersonSelect(row.PersonID);
+  $('dividendMarket').value = row.Market || '台股';
+  $('dividendAmount').value = row.Amount || 0;
+  $('dividendNote').value = row.Note || '';
+
+  $('dividendDialog').showModal();
+}
+
+async function saveDividend() {
+  const id = $('dividendID').value;
+  const isNew = !id;
+
+  const data = {
+    ID: id,
+    Date: $('dividendDate').value,
+    PersonID: $('dividendPersonID').value,
+    Market: $('dividendMarket').value,
+    Amount: Number($('dividendAmount').value || 0),
+    Note: $('dividendNote').value.trim()
+  };
+
+  if (!data.Date) {
+    return alert('請選擇日期');
+  }
+
+  if (!data.PersonID) {
+    return alert('請選擇人員');
+  }
+
+  setSaving($('dividendSaveBtn'), true);
+
+  try {
+    const res =
+      await apiPost(
+        {
+          action:
+            isNew
+              ? 'saveDividend'
+              : 'updateDividend',
+          data
+        },
+        2
+      );
+
+    if (!res.success) {
+      throw new Error(
+        res.message || '儲存失敗'
+      );
+    }
+
+    $('dividendDialog').close();
+    await loadAll();
+
+  } catch (err) {
+    console.error(err);
+    alert(
+      '股票股利儲存失敗：' +
+      err.message
+    );
+  } finally {
+    setSaving(
+      $('dividendSaveBtn'),
+      false
+    );
+  }
+}
+
+async function deleteDividend(id) {
+  if (!confirm('確定要刪除這筆股票股利嗎？')) {
+    return;
+  }
+
+  try {
+    const res =
+      await apiPost(
+        {
+          action: 'deleteDividend',
+          id
+        },
+        2
+      );
+
+    if (!res.success) {
+      throw new Error(
+        res.message || '刪除失敗'
+      );
+    }
+
+    await loadAll();
+
+  } catch (err) {
+    console.error(err);
+    alert(
+      '股票股利刪除失敗：' +
+      err.message
+    );
+  }
+}
+
 function statusBadge(type) {
   return `<span class="status-badge ${type === '調節' ? 'badge-adjust' : 'badge-layout'}">${esc(type || '—')}</span>`;
 }
@@ -1730,7 +2374,7 @@ function renderDaily() {
         </td>
         <td>
           <div class="money-box">
-            <div>銀行帳戶（台 / 美共用）：${fmtTWD(r.BankBalance ?? r.TWBankBalance ?? r.USBankBalance)}</div>
+            <div>銀行帳戶（台 / 美共用）：${fmtTWD(r.BankBalance ?? r.TWBankBalance ?? 0)}</div>
             <div>台股買入：${fmtTWD(r.TWBuyAmount || 0)}</div>
             <div>台股賣出：${fmtTWD(r.TWSellAmount || 0)}</div>
             <div>台股已實現損益：${fmtTWD(r.TWProfitAmount || 0)}</div>
@@ -1748,7 +2392,7 @@ function renderDaily() {
             <div class="status-item">
               <div class="status-label">台股盤前資金狀態</div>
               <div>
-                ${statusBadge(r.TWPreAdjustmentType || r.PreAdjustmentType)}
+                ${statusBadge(r.TWPreAdjustmentType || '可佈局')}
                 ${fmtTWD(r.TWPreAdjustmentAmount ?? r.PreAdjustmentAmount)}
               </div>
             </div>` : ''}
@@ -1837,9 +2481,9 @@ function applyPreviousBankAfterTradeToBankBalance() {
 
   const previousSharedBank =
     Number(
-      previous?.BankAfterTrade ??
-      previous?.TWBankAfterTrade ??
       previous?.USBankAfterTrade ??
+      previous?.TWBankAfterTrade ??
+      previous?.BankAfterTrade ??
       0
     );
 
@@ -2033,12 +2677,10 @@ function editDaily(id) {
   // 台股 / 美股盤前資金狀態各自獨立
   $('twPreAdjustmentType').value =
     row.TWPreAdjustmentType ||
-    row.PreAdjustmentType ||
     '可佈局';
 
   $('twPreAdjustmentAmount').value =
     row.TWPreAdjustmentAmount ??
-    row.PreAdjustmentAmount ??
     0;
 
   $('usPreAdjustmentType').value =
@@ -2103,13 +2745,7 @@ async function saveDaily() {
     USSellDetail: $('usSellDetail').value.trim(),
     USBankAfterTrade: Number($('usBankAfterTradePreview').value || 0),
 
-    // 舊欄位相容：
-    // 今日交易總金額 = 台股買入 - 台股賣出
-    // BankAfterTrade = 台股交易後銀行帳戶
-    TodayTradeAmount:
-      Number($('twBuyAmount').value || 0) -
-      Number($('twSellAmount').value || 0),
-
+    // BankAfterTrade 保留為台股交易後相容欄位
     BankAfterTrade:
       Number($('bankAfterTradePreview').value || 0),
 
@@ -2117,17 +2753,9 @@ async function saveDaily() {
     TWPreAdjustmentType: $('twPreAdjustmentType').value,
     TWPreAdjustmentAmount: Number($('twPreAdjustmentAmount').value || 0),
 
-    // 美股盤前資金狀態（與台股完全獨立）
+    // 美股盤前資金狀態
     USPreAdjustmentType: $('usPreAdjustmentType').value,
     USPreAdjustmentAmount: Number($('usPreAdjustmentAmount').value || 0),
-
-    // 舊盤前欄位保留相容性，以台股盤前值寫入
-    PreAdjustmentType: $('twPreAdjustmentType').value,
-    PreAdjustmentAmount: Number($('twPreAdjustmentAmount').value || 0),
-
-    // 盤後資金狀態已取消，舊欄位保留空值相容
-    PostAdjustmentType: '',
-    PostAdjustmentAmount: 0,
 
   };
 
@@ -2260,6 +2888,7 @@ async function deletePerson(id) {
 function renderAll() {
   renderDashboard();
   renderDaily();
+  renderProfit();
   renderPersons();
 }
 
