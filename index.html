@@ -654,7 +654,7 @@ dialog::backdrop {
   <div class="nav">
     <button onclick="showPage('dashboard')">Dashboard</button>
     <button onclick="showPage('daily')">每日資產</button>
-    <button onclick="showPage('profit')">損益統計表</button>
+    <button onclick="showPage('profit')">損益</button>
     <button onclick="showPage('persons')">人員管理</button>
   </div>
 
@@ -809,7 +809,7 @@ dialog::backdrop {
     <div class="page-panel">
       <div class="toolbar">
         <div>
-          <h2>損益統計表</h2>
+          <h2>損益</h2>
           <div class="toolbar-sub">已實現損益來自每日資產；股票股利在本頁獨立新增</div>
         </div>
         <button onclick="openDividendDialog()">＋ 新增股票股利</button>
@@ -1009,7 +1009,7 @@ dialog::backdrop {
       <div class="phase-layout">
         <div class="phase-card pre">
           <h4>盤前資料</h4>
-          <div class="phase-note">盤前重點：開盤市值、水位、盤前資金狀態</div>
+          <div class="phase-note">盤前重點：開盤市值、水位、賣出、已實現損益與盤前資金狀態</div>
           <div class="section-title">台股</div>
           <div class="form-grid">
             <div class="field-card">
@@ -1020,10 +1020,25 @@ dialog::backdrop {
               <label>台股水位 (%)</label>
               <input id="twPositionRate" type="number" step="0.01">
             </div>
+
+            <div class="field-card">
+              <label>賣出金額</label>
+              <input id="twSellAmount" type="number" step="1" oninput="handleTWSellAmountChange()">
+            </div>
+            <div class="field-card">
+              <label>已實現損益（TWD）</label>
+              <input id="twProfitAmount" type="number" step="1">
+            </div>
             <div class="field-card full">
-              <label>台股銀行帳戶金額（與美股共用）</label>
+              <label>賣出明細</label>
+              <textarea id="twSellDetail" placeholder="例如：2330／1股／成交金額 1,160"></textarea>
+            </div>
+
+            <div class="field-card full">
+              <label>台股銀行帳戶金額（已加入賣出金額）</label>
               <input id="twBankBalance" type="number" step="1" oninput="syncSharedBankBalance('TW')">
             </div>
+
             <div class="field-card">
               <label>盤前資金狀態</label>
               <select id="twPreAdjustmentType">
@@ -1040,7 +1055,7 @@ dialog::backdrop {
 
         <div class="phase-card post">
           <h4>盤後資料</h4>
-          <div class="phase-note">盤後重點：收盤市值、買入 / 賣出金額與明細</div>
+          <div class="phase-note">盤後重點：收盤市值、買入金額與買入明細</div>
           <div class="section-title">台股</div>
           <div class="form-grid">
             <div class="field-card">
@@ -1051,25 +1066,13 @@ dialog::backdrop {
               <label>買入金額</label>
               <input id="twBuyAmount" type="number" step="1" oninput="updateBankAfterTradePreview()">
             </div>
-            <div class="field-card">
-              <label>賣出金額</label>
-              <input id="twSellAmount" type="number" step="1" oninput="updateBankAfterTradePreview()">
-            </div>
-            <div class="field-card">
-              <label>已實現損益（TWD）</label>
-              <input id="twProfitAmount" type="number" step="1">
-            </div>
             <div class="field-card full">
-              <label>銀行帳戶（扣除今日交易金額）<br><span style="font-weight:400;">銀行帳戶 + 賣出金額 - 買入金額；可手動修改</span></label>
+              <label>銀行帳戶（扣除今日交易金額）<br><span style="font-weight:400;">銀行帳戶 - 買入金額；可手動修改</span></label>
               <input id="bankAfterTradePreview" type="number" step="1">
             </div>
             <div class="field-card full">
               <label>買入明細</label>
               <textarea id="twBuyDetail" placeholder="例如：0056／2股／成交金額 104.15"></textarea>
-            </div>
-            <div class="field-card full">
-              <label>賣出明細</label>
-              <textarea id="twSellDetail" placeholder="例如：2330／1股／成交金額 1,160"></textarea>
             </div>
           </div>
         </div>
@@ -1080,7 +1083,7 @@ dialog::backdrop {
       <div class="phase-layout">
         <div class="phase-card pre">
           <h4>盤前資料</h4>
-          <div class="phase-note">盤前重點：開盤美股市值與盤前可佈局 / 調節金額皆以台幣輸入</div>
+          <div class="phase-note">盤前重點：開盤市值、賣出、已實現損益與盤前資金狀態</div>
           <div class="section-title">美股</div>
           <div class="form-grid">
             <div class="field-card">
@@ -1091,10 +1094,25 @@ dialog::backdrop {
               <label>美股水位 (%)</label>
               <input id="usPositionRate" type="number" step="0.01">
             </div>
+
+            <div class="field-card">
+              <label>賣出金額 (USD)</label>
+              <input id="usSellAmount" type="number" step="0.01" oninput="updateUSBankAfterTradePreview()">
+            </div>
+            <div class="field-card">
+              <label>已實現損益（TWD）</label>
+              <input id="usProfitAmount" type="number" step="1">
+            </div>
+            <div class="field-card full">
+              <label>賣出明細</label>
+              <textarea id="usSellDetail" placeholder="例如：NVDA／1股／成交金額 178.20"></textarea>
+            </div>
+
             <div class="field-card full">
               <label>美股銀行帳戶金額（承接台股盤後）</label>
               <input id="usBankBalance" type="number" step="1" oninput="syncSharedBankBalance('US')">
             </div>
+
             <div class="field-card">
               <label>盤前資金狀態</label>
               <select id="usPreAdjustmentType">
@@ -1111,7 +1129,7 @@ dialog::backdrop {
 
         <div class="phase-card post">
           <h4>盤後資料</h4>
-          <div class="phase-note">盤後重點：收盤美股市值以台幣輸入、買入 / 賣出金額與明細</div>
+          <div class="phase-note">盤後重點：收盤市值、買入金額與買入明細</div>
           <div class="section-title">美股</div>
           <div class="form-grid">
             <div class="field-card">
@@ -1122,25 +1140,13 @@ dialog::backdrop {
               <label>買入金額 (USD)</label>
               <input id="usBuyAmount" type="number" step="0.01" oninput="updateUSBankAfterTradePreview()">
             </div>
-            <div class="field-card">
-              <label>賣出金額 (USD)</label>
-              <input id="usSellAmount" type="number" step="0.01" oninput="updateUSBankAfterTradePreview()">
-            </div>
-            <div class="field-card">
-              <label>已實現損益（TWD）</label>
-              <input id="usProfitAmount" type="number" step="1">
-            </div>
             <div class="field-card full">
-              <label>銀行帳戶（扣除今日交易金額，TWD）<br><span style="font-weight:400;">銀行帳戶 + 賣出金額 - 買入金額；可手動修改</span></label>
+              <label>銀行帳戶（扣除今日交易金額，TWD）<br><span style="font-weight:400;">銀行帳戶 - 買入金額；可手動修改</span></label>
               <input id="usBankAfterTradePreview" type="number" step="1">
             </div>
             <div class="field-card full">
               <label>買入明細</label>
               <textarea id="usBuyDetail" placeholder="例如：AAPL／2股／成交金額 430.50"></textarea>
-            </div>
-            <div class="field-card full">
-              <label>賣出明細</label>
-              <textarea id="usSellDetail" placeholder="例如：NVDA／1股／成交金額 178.20"></textarea>
             </div>
           </div>
         </div>
@@ -2338,22 +2344,24 @@ function renderDaily() {
     if (scope === '台股' || scope === '台/美股') {
       preLines.push(`開盤台股市值：${fmtTWD(r.TWOpenValue)}`);
       preLines.push(`台股水位：${Number(r.TWPositionRate || 0).toFixed(2)}%`);
+      preLines.push(`台股賣出：${fmtTWD(r.TWSellAmount || 0)}`);
+      preLines.push(`台股已實現損益：${fmtTWD(r.TWProfitAmount || 0)}`);
+      if (r.TWSellDetail) preLines.push(`賣出明細：${esc(r.TWSellDetail)}`);
+
       postLines.push(`收盤台股市值：${fmtTWD(r.TWCloseValue)}`);
       postLines.push(`台股買入：${fmtTWD(r.TWBuyAmount || 0)}`);
-      postLines.push(`台股賣出：${fmtTWD(r.TWSellAmount || 0)}`);
-      postLines.push(`台股已實現損益：${fmtTWD(r.TWProfitAmount || 0)}`);
       if (r.TWBuyDetail) postLines.push(`買入明細：${esc(r.TWBuyDetail)}`);
-      if (r.TWSellDetail) postLines.push(`賣出明細：${esc(r.TWSellDetail)}`);
     }
     if (scope === '美股' || scope === '台/美股') {
       preLines.push(`開盤美股市值：${fmtTWD(r.USOpenValue)}`);
       preLines.push(`美股水位：${Number(r.USPositionRate || 0).toFixed(2)}%`);
+      preLines.push(`美股賣出：${fmtUSD(r.USSellAmount || 0)}`);
+      preLines.push(`美股已實現損益：${fmtTWD(r.USProfitAmount || 0)}`);
+      if (r.USSellDetail) preLines.push(`賣出明細：${esc(r.USSellDetail)}`);
+
       postLines.push(`收盤美股市值：${fmtTWD(r.USCloseValue)}`);
       postLines.push(`美股買入：${fmtUSD(r.USBuyAmount || 0)}`);
-      postLines.push(`美股賣出：${fmtUSD(r.USSellAmount || 0)}`);
-      postLines.push(`美股已實現損益：${fmtTWD(r.USProfitAmount || 0)}`);
       if (r.USBuyDetail) postLines.push(`買入明細：${esc(r.USBuyDetail)}`);
-      if (r.USSellDetail) postLines.push(`賣出明細：${esc(r.USSellDetail)}`);
     }
 
     return `
@@ -2507,14 +2515,58 @@ function syncSharedBankBalance(source) {
   }
 }
 
-function updateBankAfterTradePreview() {
-  const bank = Number($('twBankBalance').value || 0);
-  const buyAmount = Number($('twBuyAmount').value || 0);
-  const sellAmount = Number($('twSellAmount').value || 0);
+function handleTWSellAmountChange() {
+  const sellInput = $('twSellAmount');
+  const bankInput = $('twBankBalance');
 
+  if (!sellInput || !bankInput) return;
+
+  const previousSell =
+    Number(
+      sellInput.dataset.previousValue || 0
+    );
+
+  const currentSell =
+    Number(
+      sellInput.value || 0
+    );
+
+  const currentBank =
+    Number(
+      bankInput.value || 0
+    );
+
+  const adjustedBank =
+    currentBank +
+    (currentSell - previousSell);
+
+  bankInput.value =
+    Number.isFinite(adjustedBank)
+      ? adjustedBank
+      : 0;
+
+  sellInput.dataset.previousValue =
+    String(currentSell);
+
+  updateBankAfterTradePreview();
+}
+
+
+function updateBankAfterTradePreview() {
+  const bank =
+    Number(
+      $('twBankBalance').value || 0
+    );
+
+  const buyAmount =
+    Number(
+      $('twBuyAmount').value || 0
+    );
+
+  // 賣出金額已在盤前加進銀行帳戶，
+  // 盤後只扣除買入金額，避免重複加賣出。
   const bankAfterTrade =
-    bank +
-    sellAmount -
+    bank -
     buyAmount;
 
   $('bankAfterTradePreview').value =
@@ -2522,8 +2574,10 @@ function updateBankAfterTradePreview() {
       ? bankAfterTrade
       : 0;
 
-  // 台股盤後交易後餘額，直接承接到美股盤前銀行帳戶。
-  const usBankInput = $('usBankBalance');
+  // 台股盤後交易後餘額，承接到美股盤前銀行帳戶。
+  const usBankInput =
+    $('usBankBalance');
+
   if (usBankInput) {
     usBankInput.value =
       Number.isFinite(bankAfterTrade)
@@ -2547,15 +2601,10 @@ function updateUSBankAfterTradePreview() {
       0
     );
 
-  const sellAmount =
-    Number(
-      $('usSellAmount')?.value ||
-      0
-    );
-
+  // 賣出已移至盤前資料；
+  // 盤後交易後餘額不再重複加入賣出金額。
   const bankAfterTrade =
-    bank +
-    sellAmount -
+    bank -
     buyAmount;
 
   const preview =
@@ -2570,15 +2619,25 @@ function updateUSBankAfterTradePreview() {
 }
 
 function bindSyncEvents() {
-  ['twBuyAmount', 'twSellAmount'].forEach(id => {
-    const el = $(id);
-    if (el) el.addEventListener('input', updateBankAfterTradePreview);
-  });
+  const twBuy =
+    $('twBuyAmount');
 
-  ['usBuyAmount', 'usSellAmount'].forEach(id => {
-    const el = $(id);
-    if (el) el.addEventListener('input', updateUSBankAfterTradePreview);
-  });
+  if (twBuy) {
+    twBuy.addEventListener(
+      'input',
+      updateBankAfterTradePreview
+    );
+  }
+
+  const usBuy =
+    $('usBuyAmount');
+
+  if (usBuy) {
+    usBuy.addEventListener(
+      'input',
+      updateUSBankAfterTradePreview
+    );
+  }
 }
 
 function openDailyDialog() {
@@ -2600,6 +2659,7 @@ function openDailyDialog() {
 
   $('twBuyAmount').value = 0;
   $('twSellAmount').value = 0;
+  $('twSellAmount').dataset.previousValue = '0';
   $('twProfitAmount').value = 0;
   $('twBuyDetail').value = '';
   $('twSellDetail').value = '';
@@ -2642,22 +2702,67 @@ function editDaily(id) {
   $('usOpenValue').value = row.USOpenValue || 0;
   $('usCloseValue').value = row.USCloseValue || 0;
   $('usPositionRate').value = row.USPositionRate || 0;
-  const sharedBankBalance =
-    row.BankBalance ??
-    row.TWBankBalance ??
-    0;
+  const storedBankBalance =
+    Number(
+      row.BankBalance ??
+      row.TWBankBalance ??
+      0
+    );
+
+  const storedSellAmount =
+    Number(
+      row.TWSellAmount || 0
+    );
+
+  const storedBuyAmount =
+    Number(
+      row.TWBuyAmount || 0
+    );
+
+  const storedAfterTrade =
+    Number(
+      row.TWBankAfterTrade ??
+      row.BankAfterTrade ??
+      0
+    );
+
+  // 舊版公式：Bank + Sell - Buy
+  // 新版公式：Bank - Buy（因 Bank 已含 Sell）
+  const looksLikeOldFormula =
+    Math.abs(
+      storedAfterTrade -
+      (
+        storedBankBalance +
+        storedSellAmount -
+        storedBuyAmount
+      )
+    ) < 0.01 &&
+    Math.abs(
+      storedAfterTrade -
+      (
+        storedBankBalance -
+        storedBuyAmount
+      )
+    ) >= 0.01;
+
+  const displayBankBalance =
+    looksLikeOldFormula
+      ? storedBankBalance + storedSellAmount
+      : storedBankBalance;
 
   $('twBankBalance').value =
-    sharedBankBalance;
+    displayBankBalance;
 
   $('usBankBalance').value =
     row.USBankBalance ??
     row.TWBankAfterTrade ??
     row.BankAfterTrade ??
-    sharedBankBalance;
+    displayBankBalance;
 
   $('twBuyAmount').value = row.TWBuyAmount || 0;
   $('twSellAmount').value = row.TWSellAmount || 0;
+  $('twSellAmount').dataset.previousValue =
+    String(row.TWSellAmount || 0);
   $('twProfitAmount').value = row.TWProfitAmount || 0;
   $('twBuyDetail').value = row.TWBuyDetail || '';
   $('twSellDetail').value = row.TWSellDetail || '';
